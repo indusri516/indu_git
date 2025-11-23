@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Real-Time Dashboard Landing Page</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg: #fdf6ff;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --accent: #ff4d8f;
+      --accent-2: #6a5cff;
+      --accent-3: #23c2ff;
+      --accent-4: #ffa534;
+    }
+    [data-theme="dark"]{
+      --bg: #0e0a1f;
+      --card: #16112e;
+      --muted: #a5a7c4;
+      --accent: #ff7abf;
+      --accent-2: #9183ff;
+      --accent-3: #4fd8ff;
+      --accen
+    body{background:var(--bg); color:inherit}
+    .card{background:var(--card)}
+    .metric{font-weight:700; font-size:1.6rem}
+    .sub{color:var(--muted)}
+    .hero{padding:3.5rem 1rem}
+    .activity-item{border-left:3px solid rgba(0,0,0,0.05); padding-left:0.75rem}
+    [data-theme="dark"] .activity-item{border-left:3px solid rgba(255,255,255,0.04)}
+    .refresh-timer{font-size:0.9rem}
+    .search-input{max-width:420px}
+    .badge-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:8px}
+  </style>
+</head>
+<body data-theme="light">
+
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="#">Acme Analytics</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav ms-auto align-items-center">
+        <li class="nav-item me-2">
+          <input class="form-control form-control-sm search-input" id="search" placeholder="Search...">
+        </li>
+        <li class="nav-item me-2">
+          <select id="rangeFilter" class="form-select form-select-sm">
+            <option value="today">Today</option>
+            <option value="week">Week</option>
+            <option value="month">Month</option>
+          </select>
+        </li>
+        <li class="nav-item me-2">
+          <button id="themeToggle" class="btn btn-outline-primary btn-sm"><i class="fa fa-moon"></i></button>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+        <h1 class="display-6">Real-Time Dashboard — Live insights at a glance</h1>
+        <p class="lead sub">Monitor users, sessions, alerts and activity updates without refreshing the page.</p>
+        <div class="mt-3 d-flex gap-2">
+          <a class="btn btn-primary btn-sm" href="#dashboard">Open Dashboard</a>
+          <a class="btn btn-outline-secondary btn-sm" href="#activity">Activity Feed</a>
+        </div>
+      </div>
+      <div class="col-lg-5 text-lg-end mt-3 mt-lg-0">
+        <div class="card p-3 shadow-sm" style="display:inline-block; min-width:220px;">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="sub">Next refresh</div>
+              <div id="nextRefresh" class="fw-semibold">5s</div>
+            </div>
+            <div class="text-end">
+              <div class="sub">Auto-refresh</div>
+              <div><span id="autoRefreshToggle" class="badge bg-success">ON</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container mb-5" id="dashboard">
+  <div class="row g-3">
+    <!-- Metric Cards -->
+    <div class="col-12 col-md-6 col-lg-3">
+      <div class="card p-3 h-100 shadow-sm">
+        <div class="d-flex justify-content-between">
+          <div>
+            <div class="sub">Total Users</div>
+            <div id="totalUsers" class="metric">0</div>
+          </div>
+          <div class="text-end">
+            <div class="sub">+ growth</div>
+            <div id="totalUsersDelta" class="text-success">0%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-lg-3">
+      <div class="card p-3 h-100 shadow-sm">
+        <div class="d-flex justify-content-between">
+          <div>
+            <div class="sub">Active Sessions</div>
+            <div id="activeSessions" class="metric">0</div>
+          </div>
+          <div class="text-end">
+            <div class="sub">Realtime</div>
+            <div id="activeSessionsDelta" class="text-danger">0%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-lg-3">
+      <div class="card p-3 h-100 shadow-sm">
+        <div class="d-flex justify-content-between">
+          <div>
+            <div class="sub">Notifications</div>
+            <div id="notifications" class="metric">0</div>
+          </div>
+          <div class="text-end">
+            <div class="sub">unread</div>
+            <div id="notificationsDelta" class="text-muted">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-lg-3">
+      <div class="card p-3 h-100 shadow-sm">
+        <div class="d-flex justify-content-between">
+          <div>
+            <div class="sub">Alerts</div>
+            <div id="alerts" class="metric">0</div>
+          </div>
+          <div class="text-end">
+            <div class="sub">critical</div>
+            <div id="alertsDelta" class="text-warning">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="col-12 col-lg-8">
+      <div class="card p-3 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0">User Sessions (last 12 points)</h5>
+          <div class="sub">Live line chart</div>
+        </div>
+        <canvas id="lineChart" height="140"></canvas>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="card p-3 shadow-sm">
+        <h5>Traffic Sources</h5>
+        <canvas id="pieChart" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div class="card p-3 shadow-sm">
+        <h5>Overview</h5>
+        <div class="row text-center">
+          <div class="col-6 col-md-3 py-2">
+            <div class="sub">Bounce Rate</div>
+            <div id="bounce" class="metric">0%</div>
+          </div>
+          <div class="col-6 col-md-3 py-2">
+            <div class="sub">Avg. Duration</div>
+            <div id="duration" class="metric">0m</div>
+          </div>
+          <div class="col-6 col-md-3 py-2">
+            <div class="sub">Conversion</div>
+            <div id="conversion" class="metric">0%</div>
+          </div>
+          <div class="col-6 col-md-3 py-2">
+            <div class="sub">Errors</div>
+            <div id="errors" class="metric">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity Feed -->
+    <div class="col-12 col-lg-4" id="activity">
+      <div class="card p-3 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="mb-0">Activity Timeline</h5>
+          <small class="text-muted">Latest updates</small>
+        </div>
+        <div id="activityList" style="max-height:360px; overflow:auto;">
+          <!-- dynamic items -->
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-8">
+      <div class="card p-3 shadow-sm">
+        <h5>Notifications & Alerts</h5>
+        <ul id="notifList" class="list-unstyled mb-0"></ul>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="bg-white py-3 shadow-sm">
+  <div class="container d-flex justify-content-between">
+    <div>&copy; <span id="year"></span> Acme Analytics</div>
+    <div class="sub">Built with Bootstrap • Frontend-only (Phase-1)</div>
+  </div>
+</footer>
+
+<!-- Bootstrap & helpers -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+// ---------- Config & state ----------
+const AUTO_REFRESH_INTERVAL = 5000; // 5 seconds
+let autoRefresh = true;
+let timeToRefresh = AUTO_REFRESH_INTERVAL/1000;
+let theme = 'light';
+
+// quick utility
+const el = id => document.getElementById(id);
+
+// ---------- Dummy data generator (simulate API) ----------
+function fetchDummyData(range='today'){
+  // returns an object similar to an API payload
+  const totalUsers = Math.floor(2000 + Math.random()*800);
+  const activeSessions = Math.floor(50 + Math.random()*400);
+  const notifications = Math.floor(Math.random()*40);
+  const alerts = Math.floor(Math.random()*10);
+  const bounce = Math.round(20 + Math.random()*30);
+  const duration = (Math.round(1 + Math.random()*6*10)/10).toFixed(1);
+  const conversion = Math.round(1 + Math.random()*8);
+  const errors = Math.floor(Math.random()*6);
+
+  // time-series for last 12 points
+  const series = Array.from({length:12}, ()=>Math.floor(40 + Math.random()*360));
+  const sources = [
+    Math.floor(Math.random()*60),
+    Math.floor(Math.random()*30),
+    Math.floor(Math.random()*10)
+  ];
+  const activity = [];
+  const verbs = ['signed up','uploaded a file','triggered an alert','sent a message','completed checkout','reported an error'];
+  for(let i=0;i<6;i++){
+    activity.push({
+      when: new Date(Date.now() - (i*60000)).toLocaleTimeString(),
+      text: `User ${Math.floor(1000+Math.random()*9000)} ${verbs[Math.floor(Math.random()*verbs.length)]}`
+    });
+  }
+
+  return { totalUsers, activeSessions, notifications, alerts, bounce, duration, conversion, errors, series, sources, activity };
+}
+
+// ---------- DOM update ----------
+function updateUI(payload){
+  el('totalUsers').textContent = payload.totalUsers.toLocaleString();
+  el('activeSessions').textContent = payload.activeSessions;
+  el('notifications').textContent = payload.notifications;
+  el('alerts').textContent = payload.alerts;
+  el('bounce').textContent = payload.bounce + '%';
+  el('duration').textContent = payload.duration + 'm';
+  el('conversion').textContent = payload.conversion + '%';
+  el('errors').textContent = payload.errors;
+
+  // update deltas (simple random change for demo)
+  el('totalUsersDelta').textContent = `${Math.round((Math.random()*6)-2)}%`;
+  el('activeSessionsDelta').textContent = `${Math.round((Math.random()*6)-3)}%`;
+  el('notificationsDelta').textContent = `${Math.round((Math.random()*100))}`;
+  el('alertsDelta').textContent = `${Math.round((Math.random()*10))}`;
+
+  // update charts
+  updateCharts(payload.series, payload.sources);
+
+  // activity feed
+  renderActivity(payload.activity);
+
+  // notifications list
+  renderNotifications(payload);
+}
+
+// ---------- Charts ----------
+let lineChart, pieChart;
+function createCharts(){
+  const ctx = document.getElementById('lineChart');
+  lineChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: Array.from({length:12}, (_,i)=>`P-${i+1}`),
+      datasets: [{
+        label: 'Active sessions',
+        data: Array.from({length:12}, ()=>0),
+        fill:true,
+        tension:0.35,
+        pointRadius:2
+      }]
+    },
+    options: {responsive:true, plugins:{legend:{display:false}}}
+  });
+
+  const pctx = document.getElementById('pieChart');
+  pieChart = new Chart(pctx, {
+    type:'doughnut',
+    data:{ labels:['Direct','Referral','Other'], datasets:[{data:[30,50,20], hoverOffset:4}] },
+    options:{plugins:{legend:{position:'bottom'}}}
+  });
+}
+function updateCharts(series, sources){
+  if(lineChart){
+    lineChart.data.datasets[0].data = series;
+    lineChart.update();
+  }
+  if(pieChart){
+    pieChart.data.datasets[0].data = sources;
+    pieChart.update();
+  }
+}
+
+// ---------- Activity & Notifications ----------
+function renderActivity(items){
+  const wrap = el('activityList');
+  wrap.innerHTML = '';
+  items.forEach(it=>{
+    const div = document.createElement('div');
+    div.className = 'mb-2 activity-item';
+    div.innerHTML = `<div class="d-flex justify-content-between"><div><small class="sub">${it.when}</small><div>${it.text}</div></div><div class="text-end"><span class="badge bg-primary">new</span></div></div>`;
+    wrap.appendChild(div);
+  });
+}
+
+function renderNotifications(payload){
+  const list = el('notifList');
+  list.innerHTML = '';
+  const items = [
+    {t:`${payload.notifications} unread notifications` , c:'info'},
+    {t:`${payload.alerts} system alerts`, c:'warning'},
+    {t:`${payload.errors} recent errors`, c:'danger'}
+  ];
+  items.forEach(it=>{
+    const li = document.createElement('li');
+    li.className = 'py-2 border-bottom';
+    li.innerHTML = `<div class="d-flex justify-content-between"><div><span class="badge bg-${it.c} me-2">&nbsp;</span>${it.t}</div><div class="sub">${new Date().toLocaleTimeString()}</div></div>`;
+    list.appendChild(li);
+  });
+}
+
+// ---------- Refresh loop & timer ----------
+let refreshIntervalId = null;
+function startAutoRefresh(){
+  if(refreshIntervalId) clearInterval(refreshIntervalId);
+  timeToRefresh = AUTO_REFRESH_INTERVAL/1000;
+  refreshIntervalId = setInterval(()=>{
+    if(autoRefresh){
+      const data = fetchDummyData(document.getElementById('rangeFilter').value);
+      updateUI(data);
+      timeToRefresh = AUTO_REFRESH_INTERVAL/1000;
+    }
+  }, AUTO_REFRESH_INTERVAL);
+  // tick for next refresh countdown
+  setInterval(()=>{
+    if(autoRefresh){
+      timeToRefresh = Math.max(0, timeToRefresh-1);
+      el('nextRefresh').textContent = timeToRefresh + 's';
+      if(timeToRefresh===0) timeToRefresh = AUTO_REFRESH_INTERVAL/1000; // reset display
+    } else {
+      el('nextRefresh').textContent = 'paused';
+    }
+  },1000);
+}
+
+// ---------- Controls ----------
+el('themeToggle').addEventListener('click', ()=>{
+  document.body.setAttribute('data-theme', theme === 'light' ? 'dark' : 'light');
+  theme = document.body.getAttribute('data-theme');
+  el('themeToggle').innerHTML = theme === 'dark' ? '<i class="fa fa-sun"></i>' : '<i class="fa fa-moon"></i>';
+});
+
+el('rangeFilter').addEventListener('change', ()=>{
+  // immediate refresh
+  const data = fetchDummyData(el('rangeFilter').value);
+  updateUI(data);
+});
+
+el('search').addEventListener('input', (e)=>{
+  // for demo: filter activity by containing text
+  const q = e.target.value.toLowerCase();
+  const data = fetchDummyData();
+  const filtered = data.activity.filter(a=>a.text.toLowerCase().includes(q));
+  renderActivity(filtered);
+});
+
+el('autoRefreshToggle').addEventListener('click', ()=>{
+  autoRefresh = !autoRefresh;
+  el('autoRefreshToggle').textContent = autoRefresh ? 'ON' : 'OFF';
+  el('autoRefreshToggle').className = autoRefresh ? 'badge bg-success' : 'badge bg-secondary';
+});
+
+// ---------- Init ----------
+(function init(){
+  document.getElementById('year').textContent = new Date().getFullYear();
+  createCharts();
+  const initial = fetchDummyData();
+  updateUI(initial);
+  startAutoRefresh();
+})();
+
+</script>
+</body>
+</html>
